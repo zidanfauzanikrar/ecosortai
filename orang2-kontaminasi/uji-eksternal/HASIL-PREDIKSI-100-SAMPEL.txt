@@ -1,0 +1,43 @@
+HASIL PREDIKSI MODEL KONTAMINASI KE 100 SAMPEL UJI EKSTERNAL + 80 CROP TACO (40/40)
+EcoSort AI Orang 2, 24 Desember 2026
+
+LABEL JUJUR
+- Ini uji eksternal internet (RECLAIM, ScanYourTrash, TACO), BUKAN foto sendiri.
+- 100 sampel uji eksternal tidak punya label kontaminasi resmi, jadi yang
+  dilaporkan distribusi prediksi dan skor keyakinan, BUKAN akurasi.
+- Akurasi hanya dari 80 crop TACO terlabel manual satu penilai.
+- Ambang PERIKSA_MANUAL 0,70: keyakinan maks di bawah 0,70 masuk manual.
+- Dua model: full fine-tuning (test internal acc 0,7333) dan frozen-backbone
+  logistic regression (test internal acc 0,706, ambang keputusan kotor 0,51;
+  di tabel ini status frozen tetap memakai ambang manual 0,70 agar sebanding).
+
+DISTRIBUSI PREDIKSI 100 SAMPEL, MODEL FULL
+- PET: BERSIH 2, TERKONTAMINASI 6, PERIKSA_MANUAL 17 dari 25; keyakinan rata-rata 0.663
+- HDPE: BERSIH 5, TERKONTAMINASI 2, PERIKSA_MANUAL 18 dari 25; keyakinan rata-rata 0.666
+- PP: BERSIH 14, TERKONTAMINASI 0, PERIKSA_MANUAL 11 dari 25; keyakinan rata-rata 0.728
+- non_plastik: BERSIH 8, TERKONTAMINASI 9, PERIKSA_MANUAL 8 dari 25; keyakinan rata-rata 0.751
+- TOTAL: BERSIH 29, TERKONTAMINASI 17, PERIKSA_MANUAL 54 dari 100
+
+AKURASI 80 CROP TACO (40/40), MODEL FULL, tanpa ambang manual (argmax): 43/80 = 0.537; recall kotor 0.375
+- Confusion matrix [[bersih_benar, bersih_salah],[kotor_salah, kotor_benar]]: [[28, 12], [25, 15]]
+- Distribusi status ambang 0,70 di 80 crop: BERSIH 30, TERKONTAMINASI 10, PERIKSA_MANUAL 40
+
+DISTRIBUSI PREDIKSI 100 SAMPEL, MODEL FROZEN
+- PET: BERSIH 0, TERKONTAMINASI 23, PERIKSA_MANUAL 2 dari 25; keyakinan rata-rata 0.944
+- HDPE: BERSIH 1, TERKONTAMINASI 18, PERIKSA_MANUAL 6 dari 25; keyakinan rata-rata 0.814
+- PP: BERSIH 0, TERKONTAMINASI 21, PERIKSA_MANUAL 4 dari 25; keyakinan rata-rata 0.851
+- non_plastik: BERSIH 6, TERKONTAMINASI 11, PERIKSA_MANUAL 8 dari 25; keyakinan rata-rata 0.787
+- TOTAL: BERSIH 7, TERKONTAMINASI 73, PERIKSA_MANUAL 20 dari 100
+
+AKURASI 80 CROP TACO (40/40), MODEL FROZEN, tanpa ambang manual (argmax): 45/80 = 0.562; recall kotor 0.975
+- Confusion matrix [[bersih_benar, bersih_salah],[kotor_salah, kotor_benar]]: [[6, 34], [1, 39]]
+- Distribusi status ambang 0,70 di 80 crop: BERSIH 1, TERKONTAMINASI 60, PERIKSA_MANUAL 19
+
+KESEPAKATAN DUA MODEL (argmax) DI 100 SAMPEL: 46/100
+
+CATATAN DOMAIN
+- Foto RECLAIM conveyor, ScanYourTrash, dan TACO beda domain dari foto
+  terkontrol MMoRWaD tempat model dilatih. Distribusi PERIKSA_MANUAL yang
+  tinggi adalah sinyal beda domain itu, bukan vonis kualitas model.
+- Uji penentu tetap foto sendiri 40 bersih 40 kotor seimbang tutup,
+  protokolnya sudah siap. Sampai itu ada, klaim akurasi lapangan jangan dibuat.

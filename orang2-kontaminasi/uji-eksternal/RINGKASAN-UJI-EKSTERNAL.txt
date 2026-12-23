@@ -1,0 +1,65 @@
+RINGKASAN SAMPEL PENGUJIAN EKSTERNAL ECOSORT AI
+23 Desember 2026
+
+JUMLAH YANG BENAR-BENAR TERUNDUH
+- PET: 25 sampel
+- HDPE: 25 sampel
+- PP: 0 sampel (gagal diunduh, lihat di bawah)
+- non_plastik: 25 sampel
+Total 75 sampel. Semua file gambar terverifikasi terbaca (PIL verify).
+Log per sampel: log_sampel_uji_eksternal.csv (nama file, kelas, sumber, URL/DOI, lisensi, catatan seleksi).
+
+SUMBER DAN CARA SELEKSI
+1. PET - FORTH/RECLAIM, DOI 10.5281/zenodo.11065269, CC BY 4.0.
+   Arsip PET_waste.zip berisi 1.240 frame conveyor. Hanya 25 frame terpilih yang
+   diunduh lewat HTTP Range (arsip 394 MB tidak diunduh utuh).
+   Seleksi: frame diurutkan nomornya, diambil 25 titik merata dari indeks 0 sampai
+   1.239, jarak antar sampel sekitar 51 frame. Bukan frame berurutan.
+2. HDPE - FORTH/RECLAIM, DOI 10.5281/zenodo.11065210, CC BY 4.0.
+   Arsip HDPE_waste.zip berisi 1.362 frame. Cara sama, 25 titik merata,
+   jarak antar sampel sekitar 56 frame. Arsip 526 MB tidak diunduh utuh.
+3. non_plastik - TACO (github.com/pedropro/TACO), arsip Zenodo CC BY 4.0, anotasi MIT.
+   Crop per bounding box anotasi resmi: Glass bottle 9, Drink can 8,
+   Corrugated carton 4, Other carton 4. Syarat bbox minimal 150x150 piksel,
+   dipilih bbox terbesar, satu sampel per foto sumber, crop minimal 80x80.
+   URL foto sumber tiap sampel tercatat di log CSV.
+4. PP - Visual Plastic Type Recognition (Innovatiana, CC BY 4.0), GAGAL DIUNDUH.
+   Tautan unduh Innovatiana mengarah ke Kaggle
+   (harshitkandoi7850/dataset-for-visual-plastic-type-recognition, 947 MB).
+   Percobaan 23 Desember 2026:
+   - GET https://www.kaggle.com/api/v1/datasets/download/harshitkandoi7850/dataset-for-visual-plastic-type-recognition
+     membalas HTTP 404, juga dengan parameter datasetVersionNumber=1 dan header browser.
+   - kagglehub dataset_download membalas HTTP 403 Forbidden dari
+     api.kaggle.com/v1/datasets.DatasetApiService/GetDataset, meminta autentikasi.
+   - Mirror Hugging Face yang ditemukan (MjakaMwiseInc/PlasticTypes) kosong,
+     hanya berisi .gitattributes.
+   Jadi folder PP/ kosong. Untuk melengkapinya perlu login Kaggle (unduh manual
+   dari halaman dataset, ambil folder PP, seleksi buang foto katalog latar putih,
+   ambil 25 foto bekas pakai latar asli) atau foto sendiri 25 benda PP berkode 5.
+
+KELEMAHAN YANG WAJIB DITULIS DI LAPORAN
+- Multi-sumber: PET/HDPE dari conveyor industri RECLAIM, non-plastik crop foto
+  sampah luar ruang TACO. Latar tiap sumber khas, model bisa terbantu ciri latar,
+  bukan hanya bendanya. Akurasi uji eksternal ini tidak sebanding langsung antar kelas.
+- Frame RECLAIM berasal dari kamera tetap di atas conveyor; jarak 51-56 frame
+  mengurangi, tetapi tidak menjamin, benda yang sama tidak muncul dua kali.
+- Crop TACO mengikuti bounding box anotasi, sebagian latar sekitar benda ikut masuk.
+- PP belum ada. Label PP dari dataset Visual Plastic Type Recognition pun berasal
+  dari penyusun dataset (hasil scraping dan pengkategorian manual), bukan verifikasi
+  kode resin di dasar benda, sehingga lebih lemah daripada foto sendiri berkode 5.
+- Semua sumber berbeda dari training (MMoRWaD, Drinking Waste, TrashNet,
+  PlasticWaste-DB), jadi tidak ada data leakage dari sisi sumber.
+
+UPDATE 23 DESEMBER 2026 MALAM - PP TERISI
+- PP: 25 sampel dari ScanYourTrash Workshop1 (Zenodo, DOI 10.5281/zenodo.18768641,
+  CC BY 4.0), diunduh tanpa login. Total uji eksternal sekarang 100 sampel
+  (PET 25 + HDPE 25 + PP 25 + non_plastik 25), log CSV 100 baris sampel.
+- Hanya kelas PP murni (food_packet_pp 16, non-food_packet_pp 7,
+  non-food_pot_pp 2); kelas pp-ps dan pe-pp dibuang karena ambigu.
+  Maks 2 frame per video sumber (15 video), foto bekas pakai latar asli.
+- Kelemahan utama: PP dominan kemasan film fleksibel, bukan wadah kaku;
+  benda unik efektif di bawah 25; label dari kode daur ulang pada kemasan
+  menurut penyusun dataset, bukan kode dasar terbaca di foto.
+- Mirror GitHub Visual Plastic Type Recognition ditemukan dan bisa diunduh
+  tanpa login, tetapi label folder PP-nya rusak (scraping kata kunci), jadi
+  tidak dipakai. Detail sumber yang dicoba: CATATAN-PP-SUMBER-DAN-SELEKSI.txt.
