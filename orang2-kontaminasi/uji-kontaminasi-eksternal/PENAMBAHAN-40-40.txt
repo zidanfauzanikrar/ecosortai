@@ -1,0 +1,106 @@
+PENAMBAHAN UJI KONTAMINASI EKSTERNAL ECOSORT: 22/22 MENJADI 40/40
+24 Desember 2026
+
+LABEL JUJUR
+- Ini uji eksternal dari foto internet (TACO) dengan label MANUAL satu penilai
+  (agen), bukan foto sendiri dan bukan label resmi TACO. TACO tidak punya
+  label bersih/terkontaminasi.
+- Prediksi model TIDAK dijalankan pada penambahan ini. hasil_prediksi.csv,
+  ringkasan.json, dan log_sampel.json masih berisi 44 sampel lama dan belum
+  mencakup 36 sampel baru; jangan pakai angka lama untuk n=80.
+
+HASIL PENAMBAHAN
+- Ditambah 18 bersih + 18 terkontaminasi baru. Jumlah akhir: 40 bersih +
+  40 terkontaminasi = 80 crop.
+- 36 crop baru berasal dari 36 foto unik, semuanya foto yang belum dipakai
+  di 44 sampel lama, dan tidak ada duplikat image_id+annotation_id.
+- Total 80 crop berasal dari 77 foto unik (3 foto lama menyumbang 2 crop:
+  image_id 1103, 838, 89). Jadi n efektif sedikit di bawah 80.
+- Crop baru tersimpan di bersih/ dan terkontaminasi/ dengan nama
+  taco_<image_id>_ann<annotation_id>.jpg; 36 baris baru ditambahkan ke
+  log_sampel.csv dengan kolom yang sama seperti baris lama, termasuk
+  kategori_taco, tutup_botol_terlihat, dan alasan_visual per sampel.
+
+SUMBER DAN CARA LABEL
+- Anotasi resmi pedropro/TACO data/annotations.json (1.500 foto, 4.784
+  anotasi). Dataset/anotasi TACO: Zenodo 10.5281/zenodo.3587843, CC BY 4.0.
+  Lisensi per foto tidak tercantum di annotations.json (field license=None);
+  verifikasi per foto sebelum redistribusi publik, sama seperti sampel lama.
+- Foto thumb 640px dari img.tacodataset.org. Tujuh sampel baru (3 bersih,
+  4 terkontaminasi) berasal dari foto TACO yang tidak punya thumb 640px;
+  foto aslinya diunduh lalu dikecilkan ke sisi terpanjang 640px sebelum
+  di-crop, agar skala crop sebanding. URL aslinya tercatat di
+  url_thumb_diunduh pada baris log sampel tersebut.
+- Crop bounding box kategori wadah relevan (botol plastik/kaca, gelas
+  plastik/kertas/kaca, wadah makanan, foam, karton makanan/minuman, kaleng
+  minuman, karton telur) + padding 17% per sisi.
+- Dipindai visual 595 kandidat crop dalam empat gelombang kategori/ukuran
+  (107 + 196 + 189 + 103, satu crop per foto per gelombang) lewat contact
+  sheet, dan kandidat terpilih dicek ulang pada sheet zoom yang lebih besar
+  sebelum dilabel. Label tidak dibuat dari kategori saja.
+- Definisi sama dengan sampel lama: bersih = kosong tanpa sisa terlihat dan
+  tanpa noda minyak basah; terkontaminasi = sisa makanan/minuman terlihat,
+  noda minyak/saus, atau cairan tersisa.
+- Dibuang dari sampel: produk penuh/masih dipakai (termasuk botol deterjen
+  dan botol minuman yang masih berisi banyak di meja), tanah/lumpur/daun
+  saja, dan semua kandidat yang sisanya tidak tegas. Target 40/40 tercapai
+  tanpa melabel kandidat ragu; beberapa kandidat cadangan yang lemah
+  (mis. noda yang bisa jadi tanah atau cetakan kemasan) sengaja tidak dipakai.
+
+KOMPOSISI KATEGORI TACO (bersih / terkontaminasi, total 80)
+- Clear plastic bottle: 8 / 8
+- Other plastic bottle: 1 / 1
+- Glass bottle: 2 / 3
+- Disposable plastic cup: 7 / 6
+- Paper cup: 4 / 6
+- Glass cup: 0 / 1
+- Disposable food container: 5 / 5
+- Foam food container: 2 / 0
+- Spread tub: 1 / 0
+- Meal carton: 2 / 4
+- Drink carton: 1 / 0
+- Egg carton: 2 / 0
+- Drink can: 3 / 0
+- Food Can: 2 / 4
+- Glass jar: 0 / 2
+Komposisi antar kelas lebih seimbang daripada n=44 untuk botol plastik bening
+dan wadah makanan, tetapi tetap tidak identik: kelas bersih punya kaleng
+minuman, karton telur, foam, dan karton minuman yang tidak ada di kelas
+kotor; kelas kotor punya stoples kaca dan gelas kaca yang tidak ada di kelas
+bersih. Confound kategori benda ini tetap harus ditulis di laporan.
+
+KOMPOSISI TUTUP BOTOL (kolom tutup_botol_terlihat, total 80)
+- bersih: ya 7, tidak 4, bukan_botol_atau_tidak_relevan 29.
+- terkontaminasi: ya 7, tidak 4, tidak jelas 1,
+  bukan_botol_atau_tidak_relevan 28.
+- Pada subset botol, tutup ya/tidak kini seimbang antar kelas (7/4 vs 7/4,
+  plus 1 tidak jelas di kelas kotor). Mayoritas sampel tetap bukan botol,
+  jadi keseimbangan tutup hanya berlaku untuk subset botol, bukan seluruh uji.
+
+KELEMAHAN LABEL MANUAL SATU PENILAI
+1. Satu penilai (agen), tanpa penilai kedua, tanpa adjudikasi, dan tanpa
+   ground truth resmi. Sampel ambigu dibuang, tetapi batas bersih/kotor
+   tetap penilaian visual dari foto 640px; penilai lain bisa berbeda pada
+   noda tipis, lapisan sisa susu, atau percikan di dinding luar wadah.
+2. Hanya kontaminasi yang TERLIHAT yang dinilai. Sisa di dalam wadah buram,
+   di balik label, atau tertutup tutup tidak bisa dinilai dari foto; wadah
+   seperti itu dibuang, jadi uji ini tidak mengukur kontaminasi tersembunyi.
+3. Beberapa crop kecil atau sangat memanjang (bbox kecil di foto 640px),
+   sehingga detail sisa terbatas; alasan visual tiap sampel tertulis di
+   log_sampel.csv agar bisa diaudit ulang.
+4. Latar TACO (luar ruang, rumput, tanah, dapur) dan framing crop bbox +
+   padding berbeda jauh dari foto training MMoRWaD yang terkontrol, jadi
+   hasil uji ini mengukur domain shift sekaligus kemampuan deteksi sisa.
+5. Komposisi kategori antar kelas tidak identik (lihat di atas), dan 3 foto
+   lama menyumbang 2 crop sehingga sampel tidak sepenuhnya independen.
+6. Dua sampel bersih mengandung benda kering bukan makanan yang terlihat
+   (tisu di wadah foam taco_712_ann2263, kemasan kecil di atas tray
+   taco_837_ann2597); keduanya dilabel bersih karena tidak ada sisa
+   makanan/minuman atau noda minyak basah, dan dicatat apa adanya di
+   alasan_visual.
+
+FILE
+- bersih/ (40 crop), terkontaminasi/ (40 crop).
+- log_sampel.csv: 80 baris (44 lama + 36 baru).
+- Belum diperbarui: log_sampel.json, hasil_prediksi.csv, ringkasan.json
+  (masih n=44). Jalankan ulang eval sebelum melaporkan angka n=80.

@@ -1,0 +1,44 @@
+PROTOKOL FOTO SENDIRI UJI KONTAMINASI 40 BERSIH + 40 TERKONTAMINASI
+Siap pakai. Tujuan: uji eksternal yang menentukan, menggantikan label manual internet.
+
+DEFINISI (kunci sebelum foto, jangan diubah di tengah)
+- bersih = kemasan kosong, tanpa sisa makanan/minuman terlihat, tanpa noda minyak basah.
+  Boleh ada label, penyok ringan, tetes air bening sesudah dibilas lalu ditiriskan.
+- terkontaminasi = ada sisa makanan/minuman terlihat, noda minyak/saus, atau cairan
+  tersisa > kira-kira 1 sendok makan. Tanah/lumpur saja tidak dihitung.
+- Satu kemasan fisik hanya boleh muncul di satu kelas dan satu foto uji.
+  Jangan foto kemasan yang sama sebelum dan sesudah dikotori untuk dua kelas
+  (itu membocorkan identitas benda); bila terpaksa, catat pasangan-nya di log.
+
+KOMPOSISI SEIMBANG (total 80)
+Per kelas 40: botol plastik 16, gelas plastik 8, wadah makanan plastik 8,
+kaleng/karton/stoples 8. Samakan komposisi ini di kedua kelas.
+Tutup botol: dari 16 botol per kelas, 8 bertutup dan 8 tanpa tutup, di kedua kelas.
+Catat tutup untuk wadah juga (tertutup/terbuka) di log.
+
+CARA FOTO
+1. HP yang sama, kamera belakang, tanpa flash, resolusi bawaan. Matikan filter/beauty.
+2. Latar: meja kantin/ubin yang sama untuk semua foto, satu benda per foto,
+   benda mengisi 60-85% frame, jarak kira-kira 40-60 cm, sudut 30-45 derajat.
+   Variasikan arah benda (tegak/miring/rebah) secara acak, jangan pola per kelas.
+3. Cahaya ruangan biasa; hindari bayangan tangan menutupi sisa. Untuk wadah/gelas,
+   miringkan sedikit supaya interior dan sisa terlihat.
+4. Urutan foto diacak bersih/kotor bergantian acak, jangan 40 bersih dulu baru 40 kotor
+   (menghindari beda cahaya/waktu per kelas).
+5. Nama file: bersih_01.jpg ... bersih_40.jpg, kotor_01.jpg ... kotor_40.jpg.
+   Simpan di folder uji-foto-sendiri/bersih dan uji-foto-sendiri/terkontaminasi.
+6. Log CSV per foto: file, label, jenis kemasan, bahan perkiraan, tutup (ya/tidak),
+   jenis sisa (makanan/minuman/minyak/saus/cairan/tidak ada), sumber kemasan
+   (kantin/rumah), tanggal, fotografer. Label ditentukan saat mengambil kemasan,
+   sebelum melihat prediksi model.
+7. Penilai kedua: satu orang lain memeriksa 80 foto + definisi tanpa melihat prediksi;
+   catat yang tidak sepakat, buang dari sampel atau laporkan terpisah.
+
+EVALUASI
+- Jalankan eval_eksternal.py yang sama (resize 224x224 squish + normalisasi ImageNet)
+  dengan log foto sendiri. Laporkan akurasi, confusion matrix, precision/recall/F1
+  per kelas, dan akurasi per tutup botol.
+- Jangan melatih ulang/memilih threshold dari 80 foto ini lalu melaporkan angka yang
+  sama sebagai uji; threshold dipilih dari val MMoRWaD saja.
+- Target realistis: bila recall kotor tetap di bawah 50%, tulis apa adanya dan
+  pakai mode periksa-manual untuk keyakinan rendah di demo.

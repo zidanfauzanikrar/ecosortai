@@ -1,0 +1,110 @@
+HASIL UJI KONTAMINASI EKSTERNAL ECOSORT AI (ORANG 2)
+23 Desember 2026
+
+KESIMPULAN JUJUR
+- Tidak ditemukan dataset internet bersih-vs-terkontaminasi berlabel resmi yang sah,
+  bisa diunduh tanpa login, dan berbeda dari MMoRWaD/Drinking Waste/TrashNet/PlasticWaste-DB.
+- Uji eksternal yang dijalankan memakai crop TACO dengan label MANUAL berbasis definisi
+  tertulis. Ini bukan label resmi TACO dan bukan kebenaran mutlak.
+- Hasil model pada sampel itu: akurasi 50,0% (22/44), setara tebakan acak pada sampel
+  seimbang ini. Recall terkontaminasi hanya 31,8% (7/22). Ini bukti domain shift besar,
+  bukan bukti model tidak belajar sama sekali di domain training-nya.
+
+MODEL DAN PREPROCESSING
+- Model: ~/workspace/ecosort-role2/best_kontaminasi_full.pt
+  (MobileNetV3-Large full fine-tuning, epoch terbaik 8, val macro-F1 0,6756,
+  kelas [bersih, terkontaminasi]).
+- Preprocessing sama dengan eval training: resize langsung 224x224 (squish, seperti
+  cache224), ToTensor, normalisasi ImageNet mean/std. Tanpa augmentasi.
+- Sanity check pipeline pada 40+40 foto pertama cache224/test MMoRWaD:
+  bersih 36/40, terkontaminasi 21/40. Konsisten dengan laporan test penuh
+  (recall bersih 80,2%, recall kotor 51,7%), jadi pipeline eval tidak salah pasang kelas.
+
+SUMBER SAMPEL
+- TACO (Trash Annotations in Context), anotasi resmi 1.500 foto, 4.784 anotasi, 60 kategori.
+  Zenodo DOI 10.5281/zenodo.3587843, lisensi dataset/anotasi CC BY 4.0 (terverifikasi via
+  Zenodo API 23 Des 2026). Anotasi diambil dari repo resmi pedropro/TACO
+  (data/annotations.json), foto thumb 640px dari img.tacodataset.org tanpa login.
+- Crop per bounding box kategori relevan (botol plastik bening/lain, gelas plastik,
+  wadah makanan, spread tub, foam container, gelas kertas, meal carton, kaleng makanan,
+  kaleng minuman, stoples kaca, egg carton) + padding 15-18%.
+- Dipindai visual 568 kandidat crop (157 + 220 + 191 dari tiga gelombang kategori/ukuran).
+  Produk penuh/masih dipakai, tanah/lumpur saja, dan sisa yang tidak tegas dibuang.
+- Sampel akhir: 44 crop, 22 bersih + 22 terkontaminasi, dari 41 foto unik
+  (3 foto menyumbang 2 crop berbeda: image_id 1103, 838, 89). Jadi n efektif sedikit
+  di bawah 44 karena korelasi dalam foto yang sama.
+- Lisensi per-foto: paper TACO menyatakan foto dari Flickr berlisensi bebas, tetapi
+  annotations.json tidak mencantumkan lisensi per foto (field license=None).
+  Sampel ini untuk uji internal; verifikasi lisensi per foto sebelum redistribusi publik.
+
+DEFINISI LABEL MANUAL (bukan label resmi sumber)
+- bersih = kosong tanpa sisa terlihat dan tanpa noda minyak basah.
+- terkontaminasi = sisa makanan/minuman terlihat, noda minyak/saus, atau cairan tersisa.
+- Tanah, lumpur, daun, dan penyok saja TIDAK dihitung terkontaminasi.
+- Isi produk penuh yang belum dipakai TIDAK dihitung terkontaminasi dan dibuang dari sampel.
+- Alasan visual tiap sampel tertulis di log_sampel.csv kolom alasan_visual.
+
+ANGKA NYATA
+Confusion matrix [[bersih_benar, bersih_salah], [kotor_salah, kotor_benar]] = [[15, 7], [15, 7]]
+- Akurasi: 0,5000 (22/44), interval Wilson 95%: 0,358-0,642.
+- bersih: precision 0,5000, recall 0,6818 (15/22), F1 0,5769.
+- terkontaminasi: precision 0,5000, recall 0,3182 (7/22), F1 0,3889.
+- Macro-F1: 0,4828. Bandingkan test internal MMoRWaD: akurasi 0,7333, macro-F1 0,6520,
+  recall kotor 0,5172. Penurunan eksternal besar dan nyata pada sampel ini.
+
+PER KATEGORI TACO (benar/total)
+Bersih: Clear plastic bottle 4/6, Other plastic bottle 0/1, Disposable food container 1/2,
+Spread tub 1/1, Foam food container 1/1, Meal carton 1/1, Egg carton 0/1,
+Disposable plastic cup 2/4, Drink can 1/1, Food Can 2/2, Paper cup 2/2.
+Terkontaminasi: Clear plastic bottle 3/5, Disposable food container 3/5,
+Disposable plastic cup 1/2, Meal carton 0/3, Food Can 0/4, Glass jar 0/2, Paper cup 0/1.
+Pola: sisa di kaleng/stoples/karton hampir selalu terlewat (diprediksi bersih),
+termasuk dengan keyakinan tinggi (9 kesalahan berkeyakinan >=0,75 dari 22 kesalahan).
+
+KELEMAHAN LABEL DAN SAMPEL (apa adanya)
+1. Label manual satu penilai (agen), tanpa penilai kedua dan tanpa ground truth resmi.
+   Sampel ambigu dibuang, tetapi batas bersih/kotor tetap penilaian visual dari foto 640px.
+2. n kecil (44 crop, 41 foto unik): interval akurasi lebar (0,358-0,642).
+3. Komposisi kategori tidak identik antar kelas: kelas kotor lebih banyak kaleng/stoples/
+   karton bersisa, kelas bersih lebih banyak botol/gelas kosong. Model bisa gagal karena
+   kategori benda, bukan hanya karena sisa. Ini confound yang harus ditulis di laporan.
+4. Latar TACO (luar ruang, dapur, kulkas, tumpukan sampah) jauh dari stasiun foto MMoRWaD
+   yang terkontrol. Crop bbox + padding juga beda framing dari foto training.
+5. Tutup botol tidak seimbang sempurna dan hanya tercatat untuk subset botol
+   (lihat log_sampel.csv kolom tutup_botol_terlihat).
+6. Sisa yang tertutup label/tutup atau di dalam wadah buram tidak bisa dinilai dari foto;
+   sampel seperti itu dibuang, jadi uji ini hanya menilai kontaminasi yang terlihat.
+
+VERIFIKASI SUMBER LAIN (bukti pencarian persis di BUKTI-PENCARIAN-SUMBER.txt)
+- KNR-PET-7: TIDAK TERVERIFIKASI. Pencarian persis "KNR-PET-7" tidak menghasilkan dataset;
+  hasil teratas 7-PET (opioid, Wikipedia) dan PDB 7KNR/7PET. Pencarian Mendeley untuk
+  PET bottle dirty/contaminated tidak memunculkan KNR-PET-7. Klaim panduan tim
+  "5.000+ foto PET kotor di Mendeley, langsung bisa diunduh" tidak boleh ditulis sebagai
+  fakta sebelum ada DOI/tautan yang bisa dibuka.
+- WaDaBa: label kekotoran 0-3 memang ada di nama file, tetapi akses perlu formulir +
+  password dari pembuatnya. Tidak bisa dipakai hari ini tanpa login/izin.
+- Miski dkk. 2025 (PET accept/reject, cairan >50 mL): dataset custom 974 foto, tidak
+  ditemukan tautan unduh publik datasetnya; definisinya juga cairan botol saja.
+- GitHub API: query "dirty plastic bottle dataset" dan "clean dirty plastic container
+  dataset" masing-masing 0 repo. Hugging Face API: "contamination plastic" 0 dataset,
+  "dirty plastic" 0 dataset. Roboflow Universe: tidak ditemukan proyek bersih-vs-kotor
+  kemasan; hasil teratas kategori benda umum.
+- Openverse API anonim ter-throttle (tunggu 6.739 detik), Wikimedia Commons pencarian
+  frasa spesifik (empty yogurt pot, food residue container, dll.) 0 hasil relevan.
+
+FILE
+- bersih/ (22 crop), terkontaminasi/ (22 crop)
+- log_sampel.csv / log_sampel.json: sumber, kategori, image_id, annotation_id, bbox,
+  URL foto, lisensi, cara label, alasan visual, tutup botol.
+- hasil_prediksi.csv: prediksi + probabilitas per sampel.
+- ringkasan.json, eval_eksternal.py (bisa dijalankan ulang dengan venv yang sama).
+- BUKTI-PENCARIAN-SUMBER.txt, PROTOKOL-FOTO-SENDIRI-40-40.txt.
+
+REKOMENDASI
+1. Di laporan: tulis uji eksternal ini sebagai uji label-manual TACO n=44 dengan
+   akurasi 50,0% dan recall kotor 31,8%, lengkap dengan confound kategori di atas.
+   Jangan hanya melaporkan angka internal 73,3%.
+2. Uji yang menentukan tetap foto sendiri 40 bersih + 40 kotor seimbang tutup
+   (protokol siap pakai terlampir), atau WaDaBa setelah akses keluar.
+3. Perbaikan model berikutnya: tambah data sisa kaleng/stoples/karton dan latar
+   non-studio; pertimbangkan threshold periksa-manual karena recall kotor rendah.

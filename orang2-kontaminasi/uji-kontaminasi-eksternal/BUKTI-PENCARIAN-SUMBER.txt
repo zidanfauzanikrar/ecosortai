@@ -1,0 +1,63 @@
+BUKTI PENCARIAN SUMBER UJI KONTAMINASI EKSTERNAL
+23 Desember 2026. Syarat: beda dari MMoRWaD/Drinking Waste/TrashNet/PlasticWaste-DB,
+label bersih-vs-terkontaminasi sah, bisa diunduh tanpa login.
+
+1. KNR-PET-7 (klaim panduan tim: 5.000+ foto botol PET kotor di Mendeley)
+- Query web persis: "KNR-PET-7"
+  Hasil: 7-PET opioid (en.wikipedia.org/wiki/7-PET), PDB 7KNR dan 7PET (rcsb.org),
+  MEROPS KLK7, dll. Tidak ada dataset.
+- Query: KNR-PET-7 Mendeley dataset PET bottle dirty
+  Hasil teratas: artikel Miski dkk. PET contamination (PMC12252338), bukan Mendeley.
+- Query: "KNR PET" dataset plastic bottle contamination -> tidak ada dataset KNR.
+- Query: site:data.mendeley.com PET bottle dirty contaminated dataset
+  Hasil: PlasticVision-BD (10.17632/wsxmhf8sgv.2, kategori benda), TrashNet++,
+  dll. Tidak ada KNR-PET-7.
+- Kesimpulan: KNR-PET-7 TIDAK TERVERIFIKASI. Tanpa DOI/tautan yang bisa dibuka,
+  jangan dikutip di laporan. Minta sumber tautan dari penyusun panduan bila ada.
+
+2. TACO (dipakai, label manual)
+- Zenodo API record 3587843: "TACO: Trash Annotations in Context Dataset",
+  lisensi cc-by-4.0, file TACO.zip 2.719.810.615 byte.
+- Repo resmi pedropro/TACO: data/annotations.json terunduh tanpa login
+  (1.500 image, 4.784 annotation, 60 category). Foto thumb dari img.tacodataset.org.
+- Kategori relevan: Clear plastic bottle 285, Other plastic bottle 50,
+  Disposable plastic cup 104, Disposable food container 38, Foam food container 15,
+  Spread tub 9, Paper cup 67, Meal carton 30, Food Can 34, Glass jar 6, dll.
+- TACO tidak punya label bersih/kotor. Label uji ini manual (lihat laporan utama).
+
+3. WaDaBa
+- Nama file mengodekan resin, deformasi, tingkat kekotoran (dirt level), tutup.
+  Sumber: wadaba.pcz.pl (paper Bobulski dkk.).
+- Akses dataset perlu formulir persetujuan + password. Tidak memenuhi syarat
+  "tanpa login hari ini". Kirim formulir untuk tahap berikutnya.
+
+4. Miski dkk. 2025, Automated Detection of Uncovered PET (Polymers 17:1736)
+- Accept = bertutup atau kosong tanpa tutup; Reject = tanpa tutup berisi >50 mL.
+  974 foto (600 sendiri + 2 dataset publik), anotasi Roboflow.
+- Tidak ditemukan tautan unduh publik datasetnya dari pencarian. Definisi juga
+  hanya cairan botol PET, bukan sisa makanan/minyak umum.
+
+5. GitHub / Hugging Face / Roboflow (API + web, 23 Des 2026)
+- GitHub API search repositories "dirty plastic bottle dataset": total_count 0.
+- GitHub API "clean dirty plastic container dataset": total_count 0.
+- Hugging Face API datasets search "dirty plastic": [] ; "contamination plastic": [].
+  Search "dirty" hanya dataset teks/kode, bukan kemasan.
+- Web site:universe.roboflow.com dirty bottle/contaminated plastic/food residue:
+  hasil teratas River Plastic Dataset (kategori benda), bukan bersih-vs-kotor.
+- Query umum "dataset clean dirty plastic bottle contamination github huggingface":
+  CLICK Trash (kategori material), WasteBench (kategori material), RealDirt
+  (botol/kantong/karton conveyor), RGB/RGNIR plastic waste (deteksi plastik).
+  Tidak satu pun berlabel bersih-vs-terkontaminasi.
+
+6. Openverse / Wikimedia Commons
+- Openverse API anonim: throttled, "Expected available in 6739 seconds".
+- Commons API: "dirty plastic bottle" 421 hit tetapi teratas foto pantai/landfill
+  umum; frasa spesifik "empty yogurt pot", "food residue container",
+  "leftover food container", "dirty plastic cup", "plastic food container leftovers"
+  0 hasil relevan. Tidak efisien untuk sampel terlabel seimbang.
+
+KESIMPULAN PENCARIAN
+Dataset bersih-vs-terkontaminasi berlabel resmi, gratis tanpa login, di luar empat
+sumber training: tidak ditemukan. Yang sah dan bisa dijalankan hari ini adalah
+crop TACO + label manual berdefinisi tertulis (sudah dijalankan), dan berikutnya
+foto sendiri 40/40 atau WaDaBa setelah akses keluar.
