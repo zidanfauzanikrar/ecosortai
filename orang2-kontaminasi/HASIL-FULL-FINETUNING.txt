@@ -1,0 +1,67 @@
+HASIL FULL FINE-TUNING KONTAMINASI ECOSORT (ORANG 2)
+============================================================
+
+METODE PERSIS
+- Arsitektur: MobileNetV3-Large pretrained ImageNet (IMAGENET1K_V1), kepala diganti Linear 2 kelas.
+- FULL fine-tuning: semua layer dilatih (requires_grad=True untuk seluruh parameter), bukan frozen backbone.
+- Input 224x224 dari cache224 (train 2583: 1912 bersih/671 terkontaminasi; val 357; test 360).
+- Optimizer AdamW lr 3e-4, weight decay 1e-4, cosine annealing 8 epoch.
+- Effective batch 32 (micro-batch 8 x gradient accumulation 4, demi memori CPU cell).
+- Weighted cross-entropy, bobot kelas bersih=0.6755, terkontaminasi=1.9247.
+- Augmentasi train: horizontal flip, rotasi acak maks 10 derajat, color jitter ringan. Val/test tanpa augmentasi.
+- Normalisasi ImageNet mean/std. Seed 42. CPU 4 thread.
+- Best model dipilih dari val macro-F1 tertinggi; test dievaluasi sekali dengan model terbaik itu.
+
+ANGKA PER EPOCH
+epoch 1: train_loss=0.6405 val_macroF1=0.6333 val_acc=0.7507 val_recall_kotor=0.3882 elapsed=5.4 menit
+epoch 2: train_loss=0.5711 val_macroF1=0.6662 val_acc=0.7283 val_recall_kotor=0.6235 elapsed=11.5 menit
+epoch 3: train_loss=0.5083 val_macroF1=0.6398 val_acc=0.6891 val_recall_kotor=0.6706 elapsed=37.0 menit
+epoch 4: train_loss=0.4604 val_macroF1=0.6676 val_acc=0.7255 val_recall_kotor=0.6471 elapsed=77.6 menit
+epoch 5: train_loss=0.4316 val_macroF1=0.6335 val_acc=0.7591 val_recall_kotor=0.3647 elapsed=120.9 menit
+epoch 6: train_loss=0.3094 val_macroF1=0.6755 val_acc=0.7535 val_recall_kotor=0.5529 elapsed=127.4 menit
+epoch 7: train_loss=0.2417 val_macroF1=0.6603 val_acc=0.7535 val_recall_kotor=0.4824 elapsed=140.0 menit
+epoch 8: train_loss=0.1975 val_macroF1=0.6756 val_acc=0.7675 val_recall_kotor=0.4941 elapsed=181.5 menit
+
+MODEL TERBAIK: epoch 8, val macro-F1 0.6756
+TEST (sekali, model terbaik): macro-F1 0.6520, akurasi 0.7333 (264/360)
+Confusion matrix test [[bersih_benar, bersih_salah], [kotor_salah, kotor_benar]]: [[219, 54], [42, 45]]
+
+CLASSIFICATION REPORT TEST
+                precision    recall  f1-score   support
+
+        bersih     0.8391    0.8022    0.8202       273
+terkontaminasi     0.4545    0.5172    0.4839        87
+
+      accuracy                         0.7333       360
+     macro avg     0.6468    0.6597    0.6520       360
+  weighted avg     0.7462    0.7333    0.7389       360
+
+AKURASI TEST PER TUTUP BOTOL (metadata Top/Cap dataset.csv)
+- bertutup: 0.6784 (116/171)
+- tanpa_tutup: 0.7831 (148/189)
+
+THRESHOLD SWEEP PERIKSA_MANUAL (dari val, lolos bila keyakinan maks >= threshold)
+- t=0.50: lolos 357/357, manual 0.0%, akurasi yang lolos 0.7675
+- t=0.55: lolos 337/357, manual 5.6%, akurasi yang lolos 0.7804
+- t=0.60: lolos 327/357, manual 8.4%, akurasi yang lolos 0.7798
+- t=0.65: lolos 316/357, manual 11.5%, akurasi yang lolos 0.7816
+- t=0.70: lolos 299/357, manual 16.2%, akurasi yang lolos 0.7960
+- t=0.75: lolos 275/357, manual 23.0%, akurasi yang lolos 0.8109
+- t=0.80: lolos 252/357, manual 29.4%, akurasi yang lolos 0.8214
+- t=0.85: lolos 221/357, manual 38.1%, akurasi yang lolos 0.8281
+- t=0.90: lolos 189/357, manual 47.1%, akurasi yang lolos 0.8836
+
+PERBANDINGAN VS FROZEN-BACKBONE SEBELUMNYA
+- Frozen-backbone: val macro-F1 0,705; test macro-F1 0,646; test akurasi 0,706; recall kotor 0,609.
+- Full fine-tuning: val macro-F1 0.6756; test macro-F1 0.6520; test akurasi 0.7333; recall kotor 0.5172.
+
+KETERBATASAN
+- Data satu sumber (MMoRWaD), foto kondisi terkontrol; belum uji foto sendiri di lapangan/kantin.
+- Kelas tidak seimbang (kotor 26% train), ditangani weighted loss, precision kotor tetap perlu dibaca apa adanya.
+- Confound tutup botol: item bertutup lebih sering terkontaminasi di data; akurasi per tutup dilaporkan terpisah.
+- Deteksi hanya kontaminasi visual dari foto; bau, isi botol tertutup, kontaminasi kimia tidak terdeteksi.
+- Lisensi record dataset Zenodo tidak tercantum (yang CC BY artikel jurnalnya); jangan klaim dataset CC BY, jangan unggah ulang foto ke repo publik.
+- Training CPU effective batch 32 via akumulasi gradien; statistik batch-norm dari micro-batch 8.
+- Total waktu training+evaluasi: 185.2 menit.
+
+Model: best_kontaminasi_full.pt (state_dict + classes + best_epoch + val_macro_f1).
