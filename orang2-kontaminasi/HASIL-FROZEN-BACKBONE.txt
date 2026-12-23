@@ -1,0 +1,212 @@
+EcoSort AI — Hasil Training Model Kontaminasi (Orang 2)
+Rabu, 23 Desember 2026, dijalankan di CPU mesin ini
+====================================================
+
+RINGKASAN JALAN PINTAS
+----------------------
+Training selesai dan menghasilkan angka nyata, TETAPI metode yang jalan adalah
+jalur cadangan frozen-backbone, bukan full fine-tuning 8 epoch seperti notebook.
+Alasannya terukur, bukan tebakan: benchmark 20 batch fisik pertama (batch 16,
+augmentasi + forward + backward, 3 thread CPU) memakan 152,9 detik
+(7,64 detik/batch). Satu epoch = 162 batch, jadi ETA 1 epoch 1.238 detik
+(20,6 menit) dan ETA 8 epoch 9.907 detik (2,75 jam), melewati batas 2,5 jam.
+Sesuai rencana cadangan, backbone MobileNetV3-Large pretrained dibekukan,
+fitur diekstrak sekali, lalu kepala classifier dilatih di fitur itu.
+Di laporan tim JANGAN tulis ini sebagai fine-tuning penuh.
+
+Tiga angka inti untuk laporan (setelah perbaikan kepala, lihat bawah):
+1. Val macro-F1 terbaik      : 0,705 (LR scaled C=0,001, ambang keputusan 0,51)
+2. Test macro-F1             : 0,646
+3. Test akurasi              : 0,706 (254 dari 360 benar)
+Angka pendukung yang wajib ikut supaya jujur: recall kelas terkontaminasi
+di test 0,609 (53 dari 87 kotor tertangkap), precision-nya 0,424.
+Model sebelumnya (LR raw C=0,01, ambang 0,5): val 0,693, test macro-F1
+0,627, test akurasi 0,686. Model diganti hanya karena val naik +0,011
+(>= gerbang 0,010 yang ditetapkan sebelum percobaan); pemilihan kandidat
+dan ambang seluruhnya dari val, test dievaluasi sekali sesudahnya.
+
+DATA DAN SPLIT TERVERIFIKASI
+---------------------------
+Dataset MMoRWaD, Zenodo record 22226868, file color_img.zip
+(1.593.899.591 byte, unduhan 700 detik). Gambar terpeta ke ID: 3.300 dari
+3.300, tidak ada ID yang hilang. Label: kolom Contaminates diawali "Yes" =
+terkontaminasi, selain itu bersih. Split resmi sample_splits.csv dipakai
+apa adanya, diverifikasi ulang dari CSV sebelum training:
+- train : 2.583 (1.912 bersih / 671 terkontaminasi)
+- val   :   357 (  272 bersih /  85 terkontaminasi)
+- test  :   360 (  273 bersih /  87 terkontaminasi)
+- Item yang muncul di lebih dari satu split: 0 (721 item unik).
+Angka ini persis sama dengan yang terverifikasi sebelumnya, tidak ada beda.
+
+METODE YANG BENAR-BENAR JALAN
+-----------------------------
+- Device: CPU, torch 2.5.1+cpu, torchvision 0.20.1+cpu, scikit-learn 1.10.0,
+  pillow 13.0.0, numpy 2.5.5, Python 3.12.3, torch thread = 3.
+- Model dasar: MobileNetV3-Large pretrained ImageNet1K_V1 (4.204.594
+  parameter setelah classifier diganti 2 kelas untuk benchmark full
+  fine-tuning; pada jalur cadangan yang dipakai adalah features + avgpool
+  backbone pretrained apa adanya).
+- Pra-resize sekali di awal: semua gambar di-resize 224x224 (PIL bilinear)
+  ke cache JPEG kualitas 90 per split/kelas (3.300 file, 28 MB), bukan
+  decode PNG besar + resize tiap epoch. Ini penyimpangan teknis yang
+  disengaja demi memori/waktu dan dicatat apa adanya.
+- Benchmark full fine-tuning (yang kemudian dibatalkan karena ETA):
+  batch fisik 16 + gradient accumulation 2 (batch efektif 32, sama seperti
+  notebook), augmentasi RandomHorizontalFlip + RandomRotation(15) +
+  ColorJitter(0.3, 0.3, 0.3, 0.05), normalisasi ImageNet, AdamW lr 3e-4,
+  cross-entropy berbobot kelas [0,675 bersih; 1,925 terkontaminasi],
+  seed 42. Benchmark hanya 20 batch pertama, model lalu tidak dilanjutkan.
+- Jalur cadangan yang menghasilkan model akhir:
+  * Backbone beku, TANPA augmentasi, input cache 224x224 + normalisasi
+    ImageNet, fitur 960 dimensi per gambar (train 2.583x960, val 357x960,
+    test 360x960; ekstraksi 377 detik untuk ketiganya).
+  * Kepala awal: LogisticRegression class_weight="balanced", max_iter 1000,
+    seed 42, C=0,01 dipilih dari val macro-F1. Kepala ini kemudian
+    diperbaiki (23 Des siang, val-only, lihat bagian PERBAIKAN KEPALA):
+    kepala akhir = StandardScaler (fit train saja) + LogisticRegression
+    C=0,001 class_weight="balanced" + ambang keputusan
+    P(terkontaminasi) >= 0,51 (bukan 0,5). Coef di best_kontaminasi.pt
+    sudah dikonversi ke ruang fitur mentah, jadi pemakaian tidak perlu
+    StandardScaler lagi.
+  * Beda dari notebook: backbone tidak di-fine-tune sama sekali, tidak ada
+    augmentasi, tidak ada 8 epoch AdamW. Yang dilatih hanya kepala linear
+    960 -> 1 skor biner. Hasilnya karena itu lebih lemah dari yang
+    diharapkan dari fine-tuning penuh, dan harus ditulis begitu.
+- Durasi: unduh dataset 700 detik, ekstrak + cache resize 170 detik,
+  benchmark 153 detik, ekstraksi fitur + latih kepala 398 detik,
+  evaluasi koreksi val+test 98 detik. Instalasi PyTorch CPU berjalan
+  paralel dengan unduhan dataset.
+
+Catatan koreksi evaluasi (transparansi): evaluasi pertama punya bug di
+wrapper saya — skor biner 1 logit diperlakukan sebagai 2 kelas sehingga
+semua prediksi menjadi "bersih". Kepala yang sama persis (coef tidak
+berubah) dievaluasi ulang dengan logit [-d/2, +d/2]. Cek silangnya cocok:
+val macro-F1 hasil koreksi 0,6931080480 sama persis dengan angka pemilihan
+C dari scikit-learn. Semua angka di bawah adalah angka koreksi; log mentah
+memuat kedua run.
+
+PERBAIKAN KEPALA (23 Des siang, pemilihan hanya dari val)
+----------------------------------------------------------
+Fitur diekstrak ulang sekali dan disimpan ke
+~/workspace/ecosort-role2/features_frozen.npz (X/y per split + id/path/
+flag bertutup; 436 detik, batch 16, 3 thread). 81 kandidat kepala
+dibandingkan HANYA dari val macro-F1 pada ambang 0,5:
+- LogisticRegression raw dan scaled (StandardScaler fit train saja),
+  C 0,001-1 (grid halus) x class_weight {balanced, None, 1:1,5, 1:2};
+- SVC RBF scaled, C {0,1; 1; 10} x gamma {scale; 0,001; 0,0003} x
+  class_weight {balanced, 1:2}, skor dari decision_function;
+- MLPClassifier scaled hidden {64, 128} x alpha {0,1; 1; 10},
+  early stopping internal dari train saja (tanpa class_weight).
+Augmentasi flip horizontal opsional TIDAK dijalankan (waktu/memori).
+
+Val macro-F1 kandidat teratas (ambang 0,5):
+- 0,693108  LR scaled C=0,001 cw=balanced   <- kandidat terbaik
+- 0,690586  LR raw C=0,1 / C=0,3 cw=balanced
+- 0,690568  LR raw C=0,01 / C=0,02 cw=balanced (refit baseline lama;
+  run asli mencatat 0,693108 untuk C=0,01 — selisih kecil solver/
+  threading pada sampel batas; C=0,1 dan C=1,0 cocok persis)
+- 0,689077  LR scaled C=0,01 cw=balanced
+- 0,688256  LR scaled C=0,1 cw=1:2
+- 0,688015  LR raw C=1,0 cw=balanced
+- 0,681930  SVC RBF scaled C=1 gamma=0,0003 cw=balanced (SVC terbaik)
+- 0,666836  MLP scaled hidden=64 alpha=0,1/1,0 (MLP terbaik)
+Daftar lengkap 81 kandidat ada di hasil.json (kandidat_val_semua).
+
+Tuning ambang keputusan kandidat terbaik di val (grid 0,30-0,70,
+langkah 0,01): terbaik 0,51 -> val macro-F1 0,704522, val akurasi
+0,773 (276 dari 357), confusion val [[224, 48], [33, 52]].
+Kenaikan dari baseline 0,693108 adalah +0,011414, melewati gerbang
+0,010, jadi model diganti. Kejujuran penting: kepala pada ambang 0,5
+persis sama dengan baseline di val (0,693108); seluruh kenaikan datang
+dari ambang 0,50 -> 0,51 yang memindahkan 10 sampel val (8 bersih
+menjadi benar, 2 terkontaminasi menjadi lolos). Ini perbaikan kecil
+dan rapuh secara statistik, bukan lompatan kualitas kepala.
+
+TABEL AMBANG KEYAKINAN DARI VAL (untuk PERIKSA_MANUAL)
+------------------------------------------------------
+Skor keyakinan = max(P, 1-P); prediksi memakai ambang keputusan 0,51.
+Ambang | Cakupan lolos | Lolos | PERIKSA_MANUAL | Akurasi yang lolos
+0,5    | 100,0%        | 357   | 0              | 0,773
+0,6    |  74,2%        | 265   | 92 (25,8%)     | 0,811
+0,7    |  50,4%        | 180   | 177 (49,6%)    | 0,850
+0,8    |  27,2%        |  97   | 260 (72,8%)    | 0,907
+0,9    |   8,1%        |  29   | 328 (91,9%)    | 0,966
+
+Rekomendasi ambang PERIKSA_MANUAL: 0,7 (aturan yang sama seperti run
+awal: tidak ada ambang mencapai akurasi lolos 0,90 pada cakupan >=50%;
+dipilih akurasi lolos tertinggi pada cakupan >=50%). Catatan praktis:
+0,7 mengirim 49,6% ke pemeriksaan manual; bila beban manual terlalu
+berat, 0,6 meloloskan 74,2% dengan akurasi lolos 0,811.
+
+EVALUASI TEST (konfigurasi terpilih dari val, dievaluasi sekali)
+-----------------------------------------------------------------
+                precision   recall   f1-score   support
+bersih             0,855    0,736    0,791       273
+terkontaminasi     0,424    0,609    0,500        87
+accuracy                               0,706       360
+macro avg          0,640    0,673    0,646       360
+weighted avg       0,751    0,706    0,721       360
+
+Confusion matrix (baris = aktual, kolom = prediksi; urutan
+[bersih, terkontaminasi]):
+[[201,  72],
+ [ 34,  53]]
+Artinya: 72 foto bersih salah ditandai kotor, 34 foto kotor lolos
+sebagai bersih, 53 dari 87 foto kotor tertangkap. Dibanding model
+sebelumnya: macro-F1 0,627 -> 0,646, akurasi 0,686 -> 0,706,
+recall kotor 0,598 -> 0,609.
+
+Kejujuran angka: akurasi test 0,706 masih di bawah baseline menebak
+"bersih" terus (273/360 = 0,758). Itu konsekuensi kepala berbobot
+kelas yang mengejar recall kotor; macro-F1 model 0,646 jauh di atas
+baseline mayoritas (0,431). Laporkan macro-F1 dan recall kotor
+sebagai angka utama, jangan hanya akurasi.
+
+AKURASI TEST PER KELOMPOK TUTUP BOTOL
+-------------------------------------
+Kolom Top/Cap diawali "Yes" = bertutup.
+- Bertutup    : n=171, akurasi 0,655 (112 benar)
+- Tanpa tutup : n=189, akurasi 0,751 (142 benar)
+Selisih 9,6 poin. Konteks korelasinya di seluruh dataset: benda bertutup
+42,7% terkontaminasi (589/1.378), tanpa tutup hanya 13,2% (254/1.922),
+jadi tutup botol memang berkorelasi kuat dengan label kotor dan model bisa
+sebagian belajar dari tutup, bukan dari kotoran. Rincian per kelompok ini
+wajib ikut di laporan.
+
+KETERBATASAN
+------------
+- Ini hasil frozen-backbone, bukan full fine-tuning notebook. Angka final
+  untuk laporan idealnya dari fine-tuning penuh (GPU/Colab atau CPU
+  dengan waktu >2,75 jam); angka ini adalah hasil nyata yang bisa
+  dipertanggungjawabkan hari ini, dengan metodenya ditulis apa adanya.
+- Val dan test hanya dari MMoRWaD, belum mewakili foto kantin Indonesia.
+  Uji foto sendiri tim tetap diperlukan.
+- Label kotor berkorelasi dengan tutup botol (lihat rincian di atas).
+- Kontaminasi visual saja: bau, cairan dalam botol tertutup, dan
+  kontaminasi kimia tidak terdeteksi.
+- Lisensi record dataset Zenodo tidak tercantum (yang CC BY adalah artikel
+  jurnalnya). Jangan klaim dataset ini CC BY di laporan dan jangan unggah
+  ulang fotonya ke repo publik.
+
+FILE KELUARAN
+-------------
+- best_kontaminasi.pt : kepala classifier hasil jalur cadangan +
+  perbaikan kepala (jenis frozen_backbone_logistic_regression,
+  StandardScaler fit train + LogisticRegression C=0,001
+  class_weight=balanced, coef bentuk (1,960) SUDAH dalam ruang fitur
+  mentah, intercept [1,2749], urutan kelas [bersih, terkontaminasi],
+  ambang_keputusan_terkontaminasi=0,51).
+  Cara pakai: MobileNetV3-Large ImageNet1K_V1 beku -> features+avgpool
+  flatten 960 -> d = X@coef.T + intercept -> P(terkontaminasi) =
+  sigmoid(d) -> TERKONTAMINASI bila P >= 0,51, selain itu BERSIH
+  (TIDAK perlu StandardScaler lagi; scaler_mean/scale dan coef_scaled
+  ikut disimpan hanya untuk audit). Skor keyakinan = max(P, 1-P);
+  di bawah 0,7 masuk PERIKSA_MANUAL (lihat catatan beban manual di
+  tabel ambang).
+  Format dashboard: {"kontaminasi": {"status": "BERSIH|TERKONTAMINASI",
+  "skor_keyakinan": 0.0}}
+- hasil.json          : metrik terstruktur run ini.
+- training.log        : log mentah lengkap, termasuk benchmark, fallback,
+  dan koreksi evaluasi.
+Notebook asli tidak diubah. Dataset dan cache ada di
+~/workspace/ecosort-role2/ (data/, cache224/, manifest.json).

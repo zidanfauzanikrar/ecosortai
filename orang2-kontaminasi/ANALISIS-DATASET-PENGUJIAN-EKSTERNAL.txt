@@ -1,0 +1,66 @@
+ANALISIS DATASET PENGUJIAN EKSTERNAL ECOSORT AI
+23 Desember 2026
+
+SYARAT DATA UJI YANG SAH
+1. Sumber foto berbeda dari semua sumber training kedua model.
+   Training Zidan: MMoRWaD inti + Drinking Waste + TrashNet + PlasticWaste-DB (train saja).
+   Training Arsyad: MMoRWaD saja.
+   Akibatnya keempat sumber itu TIDAK BOLEH jadi data uji.
+2. Label resin harus bisa dipertanggungjawabkan, bukan tebakan dari bentuk benda.
+3. Foto bekas pakai latar asli, bukan katalog produk baru latar putih.
+
+TEMUAN PER SUMBER
+1. PlasticWaste-DB (Mendeley tvfx5dspf3) - TIDAK BOLEH
+   2.229 gambar, PET 500, HDPE 322, PVC 168, LDPE 440, PP 327, PS 472, bounding box.
+   Sudah dipakai training Zidan. Memakai lagi = data leakage.
+
+2. FORTH/RECLAIM PET dan HDPE (Zenodo 11065269 dan 11065210, CC BY 4.0) - BOLEH, TERBAIK UNTUK PET/HDPE
+   Foto conveyor belt fasilitas daur ulang, PET 1.240 dan HDPE 1.362 frame.
+   Belum dipakai training siapa pun. Domain industri nyata, label resin jelas.
+   Catatan: frame berurutan dari kamera tetap, benda yang sama bisa muncul berkali-kali.
+   Ambil sampel berjarak, jangan frame berurutan, supaya tidak menggelembungkan n.
+
+3. Visual Plastic Type Recognition (Innovatiana, CC BY 4.0) - BOLEH DENGAN SELEKSI, SATU-SATUNYA PP INTERNET
+   3.000+ JPEG, folder PET, PE, PC, PP, PS, Others. Mentah dan tidak seimbang.
+   Folder PP-nya satu-satunya sumber PP internet berlabel polimer yang bisa diunduh hari ini.
+   Wajib seleksi manual: buang foto katalog latar putih, ambil bekas pakai latar asli saja.
+   Labelnya dari penyusun dataset, bukan kode dasar terbaca, jadi lebih lemah dari foto sendiri.
+   PE di dataset ini bukan HDPE spesifik, jangan dipakai untuk kelas HDPE.
+
+4. TACO - BOLEH UNTUK NON-PLASTIK DAN UJI LATAR, BUKAN RESIN
+   1.500 foto sampah luar ruang, 4.784 anotasi, 60 kategori benda.
+   Kategori botol kaca, kaleng, karton bisa jadi non-plastik.
+   Labelnya benda, bukan resin, dan bukan bersih lawan kotor.
+
+5. WaDaBa - IDEAL TAPI TIDAK BISA HARI INI
+   4.000 foto, PET 2.200, PE-HD 600, PP 640, PS 520, nama file mengodekan resin,
+   deformasi, tingkat kekotoran 0-3, ada tidaknya tutup.
+   Akses perlu formulir persetujuan dan password dari pembuatnya.
+   Kirim formulirnya sekarang untuk tahap berikutnya, jangan tunggu.
+
+6. KNR-PET-7 - BELUM TERVERIFIKASI
+   Diklaim panduan tim 5.000+ foto PET kotor di Mendeley, tautan unduh langsung
+   belum ketemu dari pencarian. Jangan ditulis di laporan sebelum terverifikasi.
+
+7. Dataset Kaggle sampah umum - TIDAK COCOK
+   Label kategori benda, bukan resin. Gelas plastik bisa PP, PET, atau PS.
+
+RENCANA UJI DARI INTERNET (TANPA FOTO SENDIRI DULU)
+- PET: 25 sampel RECLAIM berjarak.
+- HDPE: 25 sampel RECLAIM berjarak.
+- PP: 25 sampel folder PP Visual Plastic Type Recognition hasil seleksi manual bekas pakai.
+- Non-plastik: 25 sampel TACO kategori kaca/kaleng/karton, crop per anotasi.
+- Kontaminasi Arsyad: tidak ada sumber internet bersih lawan kotor yang sah dan terverifikasi
+  hari ini. Uji eksternalnya tetap foto sendiri 40 bersih 40 kotor seimbang tutup,
+  atau WaDaBa setelah akses keluar.
+
+KELEMAHAN YANG HARUS DITULIS JUJUR DI LAPORAN
+- Empat kelas berasal dari tiga sumber berbeda, latar tiap sumber khas,
+  model bisa terbantu ciri latar. Ini keterbatasan uji eksternal multi-sumber.
+- Label PP dari penyusun dataset, bukan verifikasi kode dasar.
+- RECLAIM frame conveyor, domainnya fasilitas industri, bukan stasiun kantin.
+
+KESIMPULAN
+Internet bisa menutup PET, HDPE, PP, non-plastik hari ini tanpa foto sendiri.
+Kontaminasi tidak bisa. Foto sendiri tetap opsi terakhir untuk PP bila seleksi
+folder PP hasilnya terlalu katalog, dan tetap yang terkuat untuk semua kelas.
