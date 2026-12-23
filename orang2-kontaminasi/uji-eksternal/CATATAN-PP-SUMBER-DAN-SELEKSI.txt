@@ -1,0 +1,100 @@
+CATATAN SAMPEL PP UJI EKSTERNAL ECOSORT AI
+23 Desember 2026 (malam)
+
+HASIL
+- 25 sampel PP tersimpan di folder PP/ (PP_01 sampai PP_25), semua JPEG 640x640
+  terverifikasi terbaca (PIL verify).
+- 25 baris ditambahkan ke log_sampel_uji_eksternal.csv dengan format yang sama
+  (nama_file, kelas, sumber, url_atau_doi, lisensi, catatan_seleksi).
+  Total log sekarang 100 baris sampel + 1 baris header.
+
+SUMBER TERPILIH
+ScanYourTrash Workshop1 - "Participatory Single-Object Waste Dataset from Mobile
+Citizen-Science Capture (ScanYourTrash Workshop1, video frames)",
+Basedow, Lenz, Rau, Aschenbrenner (Hochschule Aalen), Zenodo,
+DOI https://doi.org/10.5281/zenodo.18768641, lisensi CC BY 4.0.
+Diunduh tanpa login dari Zenodo (arsip YOLOv11 28.176.921 byte,
+part_scanyourtrash_mobile-video.v4-part_scanyourtrash_mobile-video_v1.yolov11.zip;
+API record sempat membalas 403 karena pembatasan trafik, halaman record dan
+endpoint file bisa diakses, unduhan berhasil utuh pada percobaan ulang).
+Isi: 850 frame dari video smartphone 25 peserta workshop, benda sampah plastik
+bekas pakai satu benda per foto di dalam ruang, 22 kelas benda+polimer.
+Sumber ini berbeda dari keempat sumber training (MMoRWaD, Drinking Waste,
+TrashNet, PlasticWaste-DB), jadi tidak ada data leakage dari sisi sumber.
+
+CARA SELEKSI
+- Hanya kelas PP murni yang diambil: food_packet_pp (103 instance),
+  non-food_packet_pp (37), non-food_pot_pp (7); total 147 instance.
+- Kelas ambigu dibuang: food_cup_pp-ps, food_lid_pp-ps, non-food_cup_pp-ps,
+  non-food_lid_pp-ps (PP atau PS), dan food_mesh_pe-pp (campuran PE/PP).
+- Frame dengan bounding box degenerat (lebar/tinggi < 0,05) dibuang; tersisa
+  127 frame dari 15 video sumber.
+- Maksimal 2 frame per video sumber: 1 frame untuk tiap video (15), ditambah
+  frame kedua untuk 10 video dengan frame terbanyak, dipilih berjarak
+  (sekitar seperempat dan tiga perempat urutan frame), bukan frame berurutan.
+- Hasil akhir: food_packet_pp 16, non-food_packet_pp 7, non-food_pot_pp 2.
+- Semua foto bekas pakai di atas meja dengan latar asli; tidak ada foto katalog
+  produk baru latar putih. Satu foto (PP_15) memuat tangan peserta.
+- Gambar dipakai apa adanya 640x640 (dataset asal sudah di-resize stretch
+  640x640 oleh ekspor Roboflow; ini dicatat sebagai keterbatasan geometri).
+
+KELEMAHAN LABEL DAN SAMPEL (WAJIB DITULIS DI LAPORAN)
+- Label bukan hasil verifikasi kode resin di dasar benda pada foto yang sama.
+  Menurut datacard dataset, kelas polimer ditentukan dari kode daur ulang pada
+  kemasan ("specified by the recycling code on the package") oleh penyusun
+  dataset; kode 5/PP tidak terbaca pada 25 foto terpilih ini. Labelnya lebih
+  kuat daripada tebakan bentuk atau scraping kata kunci, tetapi lebih lemah
+  daripada foto sendiri dengan kode 5 terbaca.
+- Bentuk PP di sampel ini dominan kemasan film fleksibel (packet makanan dan
+  non-makanan), hanya 2 dari 25 yang wadah kaku (non-food_pot_pp, benda yang
+  sama dari dua frame). Kalau kelas PP training didominasi wadah kaku
+  (gelas yogurt, wadah takeaway), hasil uji PP ini mengukur generalisasi ke
+  PP film juga, bukan hanya PP kaku. Akurasi PP yang rendah tidak otomatis
+  berarti model gagal pada PP kaku.
+- 25 frame berasal dari 15 video sumber, jadi benda yang sama muncul dua kali
+  pada 10 video; produk yang sama juga berulang antarvideo (mis. kemasan
+  Haribo dan fusilli). Jumlah benda unik efektif jauh di bawah 25.
+- Latar khas satu sumber (meja terang dalam ruang) berbeda dari latar PET/HDPE
+  (conveyor RECLAIM) dan non-plastik (crop TACO luar ruang), jadi akurasi antar
+  kelas pada uji eksternal multi-sumber ini tidak sebanding langsung.
+
+SUMBER LAIN YANG DICOBA DAN HASILNYA (23 Desember 2026)
+1. Visual Plastic Type Recognition (Innovatiana/Kaggle, CC BY 4.0) - Kaggle
+   butuh login (sudah dicatat sebelumnya), TETAPI mirror GitHub ditemukan:
+   github.com/jamshaid120/Dataset-for-Visual-Plastic-Type-Recognition
+   (folder "Plastic types/PP" berisi 514 JPEG, README menyatakan CC BY 4.0,
+   bisa diunduh tanpa login). Mirror ini TIDAK dipakai karena labelnya rusak:
+   dari 60 kandidat berjarak merata yang diunduh dan dilihat satu per satu,
+   hanya sekitar 12 yang tampak wadah plastik yang mungkin PP; sisanya antara
+   lain tangkapan layar iklan Unsplash, gelas kertas, karton telur kertas,
+   botol kaca bir, kaleng minuman, botol dropper kosmetik latar studio, telur,
+   dan foto katalog. Dataset ini hasil scraping kata kunci (Unsplash + web
+   scraping, diakui di README) dan dikategorikan manual, jadi memilih 25 foto
+   yang "tampak PP" dari folder ini berarti labelnya tebakan bentuk oleh
+   penyeleksi, bukan label polimer yang bisa dipertanggungjawabkan.
+2. Hugging Face aytvill/plastic-recycling-codes (MIT, 192 file di folder
+   5_polypropylene_PP, mirror yang sama di namswp/ dan introvoyz041/) - bisa
+   diunduh tanpa login, tetapi isinya foto close-up simbol kode resin 05 PP
+   ukuran 200x200, bukan foto benda utuh. Tidak cocok sebagai sampel uji benda.
+3. Roboflow Universe "Plastic Waste Type" oleh Recy Clear (302 gambar, kelas
+   1-PET sampai 6-PS, CC BY 4.0) - unduhan dataset lewat API membalas
+   HTTP 401 "This method requires your API key", jadi butuh akun/API key.
+4. WaDaBa (640 gambar PP berlabel kode resin) - akses perlu formulir
+   persetujuan dan password dari pembuatnya; repo GitHub sumn2u/wadaba-analysis
+   hanya berisi notebook, tidak ada gambar. Tidak bisa diunduh tanpa izin.
+5. SortWaste (github.com/sarainacio/SortWaste) - tidak punya kelas PP
+   (kelasnya HDPE, PET, PET Oil, Mixed Soft/Rigid Plastic, ECAL, Cardboard,
+   Metal).
+6. Mendeley Data - PlasticVision-BD (DOI 10.17632/wsxmhf8sgv.2) kelasnya
+   benda (bottle, cup, packet, straw, polythene), bukan polimer;
+   PlasticWaste-DB tidak boleh dipakai karena sudah jadi data training.
+7. Hugging Face pencarian "plastic", "polypropylene", "recycling", "resin",
+   "waste classification" - selain butir 2 di atas, tidak ditemukan dataset
+   foto benda PP berlabel polimer yang bisa diunduh tanpa login
+   (Inseop97/mp-classification adalah mikroskopi mikroplastik dan aksesnya
+   terkontrol/login; AhmedKhaled391/pet-hdpe-detection hanya PET/HDPE dan
+   berasal dari Drinking Waste + RECLAIM).
+8. Zenodo - selain ScanYourTrash, hasil pencarian PP yang relevan adalah
+   MMoRWaD (sumber training, dilarang), HyperPlastic dan MiNa (hiperspektral/
+   SEM mikroplastik, bukan foto benda), dan MHPM di GitHub FAU-LMS
+   (multispektral, 12 sampel PP, bukan foto RGB benda bekas pakai biasa).
