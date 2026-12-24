@@ -5,7 +5,7 @@ Tema: Sinergi Deeptech untuk Mendorong Hilirisasi Inovasi Waste to Value
 Sub-tema: Track 2: Smart Waste Factory  
 Judul singkat formulir: EcoSort AI, Stasiun Sortir Terbantu dan Audit Sampah Plastik Kantin
 
-> Catatan draf (hapus sebelum unggah): Seluruh angka berasal dari keluaran terverifikasi repo zidanfauzanikrar/ecosortai (f695b63), kerangka .docx Zidan, dan bahan riset tim. Bagian yang belum ada tetap ditandai [PERLU DATA] atau [PERLU RUJUKAN] dan dirangkum dalam Checklist Tim di akhir.
+> Catatan draf (hapus sebelum unggah): Seluruh angka berasal dari keluaran terverifikasi repo zidanfauzanikrar/ecosortai (branch main: 4868111 bagian Zidan, 91e099d PR #1 Orang 2), kerangka .docx Zidan, dan bahan riset tim. Bagian yang belum ada tetap ditandai [PERLU DATA] atau [PERLU RUJUKAN] dan dirangkum dalam Checklist Tim di akhir.
 
 ---
 
@@ -108,8 +108,8 @@ Kebaruan yang diajukan bukan pada penemuan arsitektur jaringan saraf baru, melai
 
 | Referensi Pembanding | Cakupan & Hasil yang Dilaporkan | Posisi terhadap EcoSort AI |
 | --- | --- | --- |
-| Miski & Bafail (2025) | YOLOv8l deteksi botol PET terkontaminasi cairan, 7.130 citra kustom (augmentasi dari 684 latih); mAP@0,5 93%, precision 89%, recall 88%. | Bukti kelayakan pendekatan pemisahan deteksi kontaminasi. Bukan target angka EcoSort AI karena dataset dan tugasnya terbatas pada cairan botol PET. |
-| Ren, Li, & Gao (2024) | MRS-YOLO pada benchmark sampah multi-objek kondisi ramai; mAP50 74,5%. | Acuan realistis bahwa klaim 98–99% umumnya lahir pada tugas sempit atau laboratorium tertutup; kondisi nyata jauh lebih menantang. |
+| Miski dan Bafail (2025) | YOLOv8l deteksi botol PET terkontaminasi cairan, 7.130 citra kustom (augmentasi dari 684 latih); mAP@0,5 93%, precision 89%, recall 88%. | Bukti kelayakan pendekatan pemisahan deteksi kontaminasi. Bukan target angka EcoSort AI karena dataset dan tugasnya terbatas pada cairan botol PET. |
+| Ren, Li, dan Gao (2024) | MRS-YOLO pada benchmark sampah multi-objek kondisi ramai; mAP50 74,5%. | Acuan realistis bahwa klaim 98–99% umumnya lahir pada tugas sempit atau laboratorium tertutup; kondisi nyata jauh lebih menantang. |
 | Firdaus dkk. (2025) | YOLO11n di Raspberry Pi 5 (NCNN); mAP 98,44%, 8,90 FPS, latensi 110 ms, 2 kelas (plastik vs logam). | Pembanding kelayakan perangkat edge; belum mencakup pemisahan polimer maupun kontaminasi visual. |
 | Hakim dkk. (2026) | YOLOv8n-cls (HDPE, PET, PP, PS) data Yogyakarta; retraining replay: F1 data lama 98–99%, data baru 85–88%. | Bukti lokal Indonesia bahwa objek baru menurunkan F1 dan replay menjaga performa lama; belum mencakup kontaminasi visual. |
 | EcoSort AI (proposal ini) | Dua MobileNetV3-Large (4 kelas jenis + biner kontaminasi visual) + dashboard Waste Audit CSV berpetugas. | Berfokus pada keputusan sortir terbantu dan keterlacakan data audit ringan dengan pelaporan keterbatasan domain secara terbuka. |
@@ -187,7 +187,7 @@ Selain MMoRWaD, Orang 1 telah menjalankan dua pengujian tambahan pada data berbe
 
 Dua versi model MobileNetV3-Large pralatih ImageNet (masukan 224×224, normalisasi ImageNet, seed 42) dilatih pada CPU dan dibandingkan jujur. Versi A (frozen-backbone) membekukan seluruh tulang punggung dan hanya melatih kepala StandardScaler + LogisticRegression (C=0,001, class_weight="balanced", ambang keputusan 0,51) yang terpilih dari 81 kandidat pada data validasi; versi ini bukan full fine-tuning. Versi B (full fine-tuning) melatih seluruh lapisan selama 8 epoch (AdamW lr 3e-4, weight decay 1e-4, cosine annealing, effective batch 32 via micro-batch 8 × akumulasi gradien 4, bobot kerugian bersih 0,6755 dan terkontaminasi 1,9247, augmentasi flip horizontal, rotasi maks 10°, color jitter ringan), dipilih dari val macro-F1 tertinggi pada epoch ke-8 (0,6756; val akurasi 0,7675; durasi 185,2 menit).
 
-Sebagai pembanding dasar, menebak kelas mayoritas (bersih terus) pada data test (n = 360) memberi akurasi 0,758 tetapi macro-F1 hanya 0,431 dan recall kotor 0,000. Oleh sebab itu, macro-F1 dan recall terkontaminasi dibaca sebagai angka utama.
+Sebagai pembanding dasar, menebak kelas mayoritas (bersih terus) pada data test (n = 360) memberi akurasi 0,758 tetapi macro-F1 hanya 0,431 dan recall kotor 0,000. Karena itu, macro-F1 dan recall terkontaminasi dibaca sebagai angka utama.
 
 | Metrik Uji Internal MMoRWaD (n = 360) | Versi A: Frozen-backbone | Versi B: Full fine-tuning |
 | --- | --- | --- |

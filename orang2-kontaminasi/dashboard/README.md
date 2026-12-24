@@ -1,8 +1,6 @@
-# EcoSort AI — Waste Audit Dashboard (Versi Diperbarui, Lokal)
+# EcoSort AI — Waste Audit Dashboard
 
 Dashboard web satu halaman untuk stasiun pemilahan berbantuan kamera (*assisted sorting*), bagian Orang 2 (Muhammad Arsyad Arroyan — Sustainable Industry Hack 2026).
-
-> **Catatan:** Salinan ini disiapkan di luar clone repo GitHub (`ecosort-orang2-deliverables/dashboard/`) agar tidak mengubah repo tim tanpa perintah push.
 
 ## Cara jalan
 
@@ -44,7 +42,7 @@ ECOSORT_JENIS_CLASSES=HDPE,PET,PP,non_plastik \
 python3 app.py --port 8765
 ```
 
-Setelah aktif, jalankan pengujian gabungan pada 100 sampel `uji-eksternal/` dan laporkan distribusi rekomendasi serta akurasi hanya untuk kelas yang memiliki label resmi.
+Setelah aktif, jalankan evaluasi gabungan dua model pada 100 sampel `uji-eksternal/` memakai `../eval_gabungan_siap_pakai.py` dan laporkan distribusi rekomendasi serta akurasi hanya untuk kelas yang memiliki label resmi.
 
 ## Kontrak keluaran & endpoint
 
