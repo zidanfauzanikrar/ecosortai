@@ -46,7 +46,7 @@ for kelas in ["PET","HDPE","PP","non_plastik"]:
             full_p_bersih=round(float(pf[0]),4), full_p_terkontaminasi=round(float(pf[1]),4),
             full_status=status(pf), frozen_p_bersih=round(float(pz[0]),4),
             frozen_p_terkontaminasi=round(float(pz[1]),4), frozen_status=status(pz)))
-# 44 TACO crops with manual labels
+# 80 TACO crops (40/40) with manual labels
 for label in ["bersih","terkontaminasi"]:
     d = f"{BASE}/uji-kontaminasi-eksternal/{label}"
     for fn in sorted(os.listdir(d)):

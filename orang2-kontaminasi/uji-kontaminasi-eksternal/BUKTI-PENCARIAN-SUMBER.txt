@@ -61,3 +61,24 @@ Dataset bersih-vs-terkontaminasi berlabel resmi, gratis tanpa login, di luar emp
 sumber training: tidak ditemukan. Yang sah dan bisa dijalankan hari ini adalah
 crop TACO + label manual berdefinisi tertulis (sudah dijalankan), dan berikutnya
 foto sendiri 40/40 atau WaDaBa setelah akses keluar.
+
+UPDATE 24 DESEMBER 2026 — KOREKSI STATUS KNR – PET –7
+- Pencarian teks awal gagal karena nama resmi dataset memakai spasi dan en-dash
+  ("KNR – PET –7"). Setelah tautan asli dari dokumen referensi tim diperiksa
+  langsung lewat API publik Mendeley Data:
+  * URL: https://data.mendeley.com/datasets/5x9bzrk9ch
+  * DOI: 10.17632/5x9bzrk9ch.2 (Le Thanh, terbit 3 Juli 2026)
+  * Lisensi: CC BY 4.0
+  * File: KNR – PET –7_Dataset_v2.rar (3.274.375.338 byte, ~3,27 GB)
+  * Isi: 5.000+ foto RGB botol PET bekas di fasilitas daur ulang industri Vietnam
+    (deformasi parah, lumpur, sisa cairan).
+- PERINGATAN PEMAKAIAN: anotasinya adalah 7 sub-kategori industri PET
+  (B1, B2.1, B2.2, B3, B4, B5, B6), BUKAN label biner bersih vs terkontaminasi
+  sisa makanan (dan lumpur termasuk di sana). Dataset belum diunduh/diuji;
+  cocok dievaluasi sebagai uji domain Asia Tenggara pada Bulan 1 setelah definisi
+  kelas B1–B6 di README arsip diperiksa.
+- Catatan tambahan: TrashNet re-annotated (10.17632/f6y37w8hxb.1, CC BY 4.0)
+  berisi 2.527 foto TrashNet yang sama sehingga DILARANG menjadi test set
+  (data leakage terhadap data train Orang 1). Remondis Contamination Dataset
+  (zenodo.org/records/8248169, CC BY 4.0) berbeda konteks (kantong plastik
+  pengotor di truk sampah), tidak cocok untuk Orang 2.
