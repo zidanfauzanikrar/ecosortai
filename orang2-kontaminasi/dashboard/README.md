@@ -1,81 +1,62 @@
-# EcoSort AI — Waste Audit Dashboard
+# EcoSort AI — Waste Audit Dashboard (Versi Diperbarui, Lokal)
 
-Dashboard web untuk lomba Sustainable Industry Hack 2026, bagian Orang 2
-(deteksi kontaminasi + dashboard audit).
+Dashboard web satu halaman untuk stasiun pemilahan berbantuan kamera (*assisted sorting*), bagian Orang 2 (Muhammad Arsyad Arroyan — Sustainable Industry Hack 2026).
 
-## Cara jalan (persis)
+> **Catatan:** Salinan ini disiapkan di luar clone repo GitHub (`ecosort-orang2-deliverables/dashboard/`) agar tidak mengubah repo tim tanpa perintah push.
 
-Dari folder ini, pakai venv PyTorch CPU yang sudah ada di folder induk:
+## Cara jalan
 
-```sh
-cd ~/workspace/ecosort-role2/dashboard
-../venv/bin/python app.py
-```
-
-Lalu buka **http://127.0.0.1:8765** di browser. Berhenti: `Ctrl+C`.
-Port lain: `../venv/bin/python app.py --port 9000`.
-Tidak perlu install apa pun: stack-nya stdlib `http.server` + PyTorch + Pillow
-dari `../venv` (Flask/FastAPI tidak ada di venv, jadi tidak dipakai).
-
-Cek logika rekomendasi tanpa server:
+Memerlukan Python 3, PyTorch CPU, dan Pillow (tanpa Flask/FastAPI):
 
 ```sh
-../venv/bin/python app.py --selftest
+cd dashboard
+python3 app.py --port 8765
 ```
 
-## Nyata vs stub — baca ini sebelum demo
+Buka `http://127.0.0.1:8765`. Untuk uji mandiri logika tanpa server:
 
-| Bagian | Status |
-|---|---|
-| Model kontaminasi (`bersih` / `terkontaminasi`) | **NYATA.** MobileNetV3-Large full fine-tuning, bobot `../best_kontaminasi_full.pt` dimuat backend (`weights_only=True`) dan dijalankan tiap upload. Test acc 0,7333 (264/360), macro-F1 0,652. Detail: `../HASIL-FULL-FINETUNING.txt`. |
-| Model jenis plastik (PET/HDPE/PP/non-plastik) | **STUB / INPUT MANUAL.** Itu model Zidan (test acc dilaporkan 0,839), bobotnya **tidak tersedia lokal**, jadi TIDAK dijalankan di sini. Dropdown jenis di UI terlabel "STUB / INPUT MANUAL" dan respons API membawa `jenis_nyata: false`. Jangan klaim jenis adalah prediksi model sebelum bobot Zidan terpasang. |
+```sh
+python3 app.py --selftest
+```
 
-## Cara kerja
+## Status jujur: nyata vs stub
 
-1. Upload foto → backend menjalankan model kontaminasi nyata (resize 224×224,
-   normalisasi ImageNet, sama seperti training).
-2. Jenis diambil dari dropdown stub/manual.
-3. Rekomendasi gabungan (audit jalur PET):
-   - keyakinan kontaminasi < ambang → `PERIKSA_MANUAL`
-   - `non-plastik` → `RESIDU`
-   - plastik `terkontaminasi` → `CUCI_DULU`
-   - `PET` + `bersih` → `PET_BERSIH`
-   - HDPE/PP bersih → `RESIDU` (keluar dari jalur PET; pisahkan manual)
-4. Ambang keyakinan bisa digeser di UI (default 0,70 — dari threshold sweep
-   validasi: 16,2% masuk manual, akurasi yang lolos 0,796).
-5. Setiap analisis tercatat ke tabel audit dan `data/audit.csv`.
-
-## Endpoint
-
-| Method | Path | Fungsi |
+| Komponen | Status default | Catatan teknis |
 |---|---|---|
-| GET | `/` | halaman dashboard |
-| GET | `/api/health` | status model nyata vs stub |
-| POST | `/api/predict` | multipart: `file` (foto), `jenis_stub`, `ambang` → JSON hasil + tercatat ke audit |
-| GET | `/api/audit` | semua baris audit (JSON) |
-| GET | `/api/export.csv` | unduh audit sebagai CSV |
+| Model kontaminasi (`bersih` / `terkontaminasi`) | **NYATA** bila `../best_kontaminasi_full.pt` tersedia (`ECOSORT_MODEL`) | MobileNetV3-Large *full fine-tuning* (`weights_only=True`), MMoRWaD *test acc* 0,7333, *macro-F1* 0,6520, *recall* kotor 0,5172. Bila file `.pt` tidak ada, `/api/health` membalas `nyata: false` dan `/api/predict` membalas HTTP `503`. |
+| Model jenis plastik (`PET`/`HDPE`/`PP`/`non-plastik`) | **STUB / INPUT MANUAL** sampai `../best_jenis.pt` tersedia (`ECOSORT_JENIS_MODEL`) | Titik integrasi `load_jenis_model()` dan `predict_jenis()` sudah siap (`weights_only=True`). Selama bobot Zidan belum ada, dropdown tetap berlabel `STUB / INPUT MANUAL` dan API membawa `jenis_nyata: false`. |
 
-Contoh uji dari terminal (server harus jalan):
+## Daftar 6 hal yang dibutuhkan dari Orang 1 (Zidan) untuk integrasi
+
+1. File bobot model jenis (`best_jenis.pt`, `state_dict` murni atau dict `{"state_dict": ..., "classes": [...]}`).
+2. Konfirmasi arsitektur dan jumlah kelas (`MobileNetV3-Large`, 4 kelas).
+3. Urutan label kelas persis (tercatat di `role1_training.ipynb`: `['HDPE', 'PET', 'PP', 'non_plastik']`).
+4. Ukuran masukan citra (`224×224`).
+5. Parameter normalisasi (ImageNet mean `[0.485, 0.456, 0.406]`, std `[0.229, 0.224, 0.225]`).
+6. Contoh 1 gambar uji beserta prediksi benarnya untuk verifikasi silang sesudah integrasi.
+
+### Cara aktifkan bobot Zidan begitu file diterima
 
 ```sh
-curl -s -F file=@../uji-eksternal/PET/PET_01_frame0.jpg -F jenis_stub=PET -F ambang=0.70 \
-  http://127.0.0.1:8765/api/predict
-curl -s http://127.0.0.1:8765/api/export.csv
+ECOSORT_MODEL=/path/ke/best_kontaminasi_full.pt \
+ECOSORT_JENIS_MODEL=/path/ke/best_jenis.pt \
+ECOSORT_JENIS_CLASSES=HDPE,PET,PP,non_plastik \
+python3 app.py --port 8765
 ```
 
-## Data audit
+Setelah aktif, jalankan pengujian gabungan pada 100 sampel `uji-eksternal/` dan laporkan distribusi rekomendasi serta akurasi hanya untuk kelas yang memiliki label resmi.
 
-`data/audit.csv` (kolom: waktu, nama_file, jenis_plastik, jenis_sumber,
-kontaminasi, skor_bersih, skor_terkontaminasi, keyakinan, ambang, rekomendasi,
-alasan). Reset audit: hapus file itu saat server mati. Lokasi bisa diganti
-lewat env `ECOSORT_AUDIT_CSV`; path model lewat `ECOSORT_MODEL`.
+## Kontrak keluaran & endpoint
+
+- `GET /` — UI satu halaman datar (tanpa emoji, tanpa gradien, tanpa glassmorphism), chip status jujur, area seret-letakkan foto, panduan foto, kartu arti 4 keputusan, bar skor bersih vs terkontaminasi, ringkasan audit (total + jumlah & persen per status + persen terkontaminasi), tabel audit, ekspor CSV, kartu keterbatasan, alasan nilai rupiah tidak dihitung.
+- `GET /api/health` — status nyata vs stub kedua model dan ambang default (`0,70`).
+- `POST /api/predict` — multipart (`file`, `jenis_stub`, `ambang`), mengembalikan rekomendasi, skor, `kontaminasi_json` (`{"kontaminasi": {"status": "BERSIH|TERKONTAMINASI", "skor_keyakinan": 0.0}}`), dan mencatat ke `data/audit.csv`.
+- `GET /api/audit` — daftar baris audit (JSON).
+- `GET /api/export.csv` — unduh CSV audit (`ecosort-audit.csv`).
 
 ## Keterbatasan
 
-- Deteksi hanya kontaminasi **visual** dari foto; bau, isi botol tertutup, dan
-  kontaminasi kimia tidak terdeteksi.
-- Model kontaminasi dilatih dari satu sumber (MMoRWaD, foto terkontrol);
-  akurasi di foto lapangan/kantin belum teruji.
-- Selama jenis masih stub, rekomendasi hanya sebaik input manual jenisnya.
-  Langkah berikutnya: pasang bobot model Zidan di `predict` jenis, ganti label
-  stub, lalu uji gabungan dua model pada `../uji-eksternal/`.
+- Hanya mendeteksi kontaminasi **visual** dari foto (bau, isi botol tertutup, kontaminasi kimia tidak terdeteksi).
+- Beda domain besar: internal MMoRWaD 73,3% vs eksternal 80 *crop* TACO 53,7%–56,2%.
+- Audit masih berupa berkas CSV lokal satu pengguna (belum basis data multi-petugas / *deploy* daring).
+- Nilai jual rupiah sengaja tidak dihitung karena harga beli pengepul mitra lokal belum diukur.

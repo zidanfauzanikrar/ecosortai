@@ -1,3 +1,9 @@
+[ARSIP VERSI LAMA — n = 44 (22/22) — JANGAN DIPAKAI UNTUK KLAIM TERBARU]
+Gunakan hasil terbaru n = 80 (40/40) di:
+../uji-eksternal/HASIL-PREDIKSI-100-SAMPEL.txt dan ../uji-eksternal/prediksi_100_sampel_dan_taco80.csv
+File hasil_prediksi.csv di folder ini juga merupakan arsip lama n = 44 (biarkan utuh sebagai catatan historis, jangan dicampur dengan n = 80).
+======================================================================
+
 HASIL UJI KONTAMINASI EKSTERNAL ECOSORT AI (ORANG 2)
 23 Desember 2026
 

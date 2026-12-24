@@ -1,89 +1,34 @@
-# EcoSort AI — Bagian Orang 2 (Kontaminasi + Dashboard)
+# EcoSort AI — Bagian Orang 2 (Kontaminasi Visual + Dashboard + Uji Eksternal)
 
-Bagian Muhammad Arsyad Arroyan: model deteksi kontaminasi bersih lawan
-terkontaminasi, dashboard Waste Audit, uji eksternal, dan draf proposal.
-Model jenis plastik (PET/HDPE/PP/non-plastik) adalah bagian Orang 1 (Zidan).
+*Pembaruan sinkronisasi 24 Desember 2026 — siap menggantikan `orang2-kontaminasi/README-ORANG2.md` bila kamu memerintahkan push ke repo.*
 
-## Isi paket
+Bagian Muhammad Arsyad Arroyan (Universitas Negeri Jakarta, Bisnis Digital): model deteksi kontaminasi visual bersih lawan terkontaminasi, *dashboard Waste Audit*, uji eksternal internet, dan draf proposal awal. Model jenis plastik (`PET`/`HDPE`/`PP`/`non_plastik`) adalah bagian Orang 1 (Zidan).
 
-- `role2_training_kontaminasi.ipynb` — notebook training kontaminasi (Colab GPU).
-- `train_full_finetune.py` — script full fine-tuning yang benar-benar dijalankan di CPU.
-- `HASIL-FULL-FINETUNING.txt` + `full_finetune_result.json` — hasil full fine-tuning.
-- `HASIL-FROZEN-BACKBONE.txt` — hasil versi frozen-backbone + logistic regression.
-- `dashboard/` — dashboard Waste Audit (`app.py`, `README.md`).
-- `uji-eksternal/` — 100 sampel uji eksternal (25 PET, 25 HDPE, 25 PP,
-  25 non-plastik), log CSV, ringkasan, dan catatan sumber PP.
-- `uji-kontaminasi-eksternal/` — hasil uji kontaminasi eksternal (TACO 44 crop),
-  bukti pencarian sumber, dan protokol foto sendiri 40/40.
-- `proposal/` — draf proposal EcoSort AI (.md dan .txt).
-- `ANALISIS-DATASET-PENGUJIAN-EKSTERNAL.txt` — analisis pemilihan sumber uji.
-- `PERINTAH-PUSH.txt` — perintah git untuk push paket ini ke repo tim.
+## Catatan penting pembacaan repo
 
-Foto dataset MMoRWaD sengaja TIDAK disertakan: lisensi record dataset
-Zenodo-nya tidak tercantum, jadi fotonya tidak diunggah ulang ke repo publik.
-Sampel uji eksternal disertakan karena sumbernya berlisensi terbuka
-(RECLAIM CC BY 4.0, TACO CC BY 4.0, ScanYourTrash CC BY 4.0), lihat log CSV.
+- **`role2_training_kontaminasi.ipynb`** adalah *template* Colab GPU yang **belum dieksekusi** (0 output sel). Angka resmi berasal dari skrip CPU yang benar-benar dijalankan: `train_full_finetune.py` (`HASIL-FULL-FINETUNING.txt`, `full_finetune_result.json`), jalur cadangan *frozen-backbone* (`HASIL-FROZEN-BACKBONE.txt`), dan `prediksi_100_sampel.py` (`uji-eksternal/HASIL-PREDIKSI-100-SAMPEL.txt`).
+- **Uji kontaminasi eksternal resmi saat ini adalah 80 *crop* TACO (40/40)** di `uji-eksternal/HASIL-PREDIKSI-100-SAMPEL.txt` dan `prediksi_100_sampel_dan_taco80.csv`. File `uji-kontaminasi-eksternal/HASIL-UJI-KONTAMINASI-EKSTERNAL.txt` dan `hasil_prediksi.csv` masih menyimpan versi lama 44 *crop* (22/22) dan tidak boleh dicampur dengan angka 80 *crop*.
+- **Bobot model `.pt` (17 MB) dan foto MMoRWaD tidak ikut di-push ke GitHub.** Di repo publik per commit `f695b63`, baru 15 dari 25 foto `uji-eksternal/PET/` yang terunggah. Skrip training/prediksi lokal mengarah ke `~/workspace/ecosort-role2/`.
 
-## Angka model kontaminasi
+## Ringkasan angka terverifikasi (Orang 2)
 
-Data: MMoRWaD, split resmi train 2.583 (1.912 bersih / 671 kotor),
-val 357, test 360, nol item bocor antar split.
+Data latih/uji internal: MMoRWaD, 3.300 sampel (721 item fisik, *split* resmi per item, nol kebocoran): *train* 2.583 (1.912 bersih / 671 terkontaminasi), *val* 357 (272 / 85), *test* 360 (273 / 87). Jebakan tutup botol: bertutup 42,7% terkontaminasi vs tanpa tutup 13,2%.
 
-Frozen-backbone MobileNetV3-Large + logistic regression:
-- Val macro-F1 0,705
-- Test macro-F1 0,646, akurasi 0,706, recall terkontaminasi 0,609
+| Versi model | *Val macro-F1* | *Test macro-F1* | *Test* akurasi | *Recall* kotor | *Precision* kotor | Akurasi bertutup / tanpa tutup |
+|---|---:|---:|---:|---:|---:|---:|
+| Versi A: *Frozen-backbone* + LR (bukan *full fine-tuning*) | 0,705 | 0,646 | 0,706 (254/360) | 0,609 (53/87) | 0,424 | 0,655 / 0,751 |
+| Versi B: *Full fine-tuning* (8 *epoch*, CPU) | 0,6756 | 0,6520 | 0,7333 (264/360) | 0,5172 (45/87) | 0,4545 | 0,6784 / 0,7831 |
 
-Full fine-tuning MobileNetV3-Large, 8 epoch, semua layer dilatih:
-- Val macro-F1 0,6756 (epoch 8), val akurasi 0,7675
-- Test macro-F1 0,6520, akurasi 0,7333 (264/360)
-- Recall terkontaminasi 0,5172, precision terkontaminasi 0,4545
-- Akurasi per tutup botol: bertutup 0,6784, tanpa tutup 0,7831
-- Ambang PERIKSA_MANUAL dari val: 0,70 memberi 16,2% manual,
-  akurasi lolos 0,7960; 0,80 memberi 29,4% manual, akurasi lolos 0,8214
+Uji eksternal internet (sumber berbeda dari MMoRWaD, Drinking Waste, TrashNet, PlasticWaste-DB):
+- **100 sampel lintas kelas** (25 PET RECLAIM, 25 HDPE RECLAIM, 25 PP ScanYourTrash, 25 non-plastik TACO — tanpa label kontaminasi resmi, dilaporkan distribusi ambang 0,70, **bukan akurasi**): *Full* = 29 bersih / 17 kotor / 54 `PERIKSA_MANUAL`; *Frozen* = 7 / 73 / 20; kesepakatan dua model hanya 46/100.
+- **80 *crop* TACO berlabel manual** (40 bersih / 40 terkontaminasi, 77 foto unik, subset botol seimbang tutup 7/4 vs 7/4): *Full* akurasi 0,537 (43/80), *recall* kotor 0,375 (40/80 masuk `PERIKSA_MANUAL`); *Frozen* akurasi 0,562 (45/80), *recall* kotor 0,975 **tetapi bersih benar hanya 6/40** (jangan kutip 0,975 tanpa konteks ini).
 
-Full fine-tuning menaikkan akurasi keseluruhan, frozen-backbone lebih kuat
-di recall kotor. Dua-duanya dilaporkan apa adanya.
+Kesimpulan domain: internal 73,3% turun menjadi 53,7%–56,2% pada foto luar ruang internet. Performa di kantin Indonesia belum terbukti. Uji penentu adalah foto sendiri 40/40 seimbang tutup (`uji-kontaminasi-eksternal/PROTOKOL-FOTO-SENDIRI-40-40.txt`).
 
-Uji kontaminasi eksternal (TACO, 44 crop terlabel manual, 22 bersih 22 kotor):
-akurasi 50,0%, recall kotor 31,8%. Ini sinyal beda domain yang serius,
-bukan vonis final: label manual satu penilai dan komposisi kategori antar
-kelas tidak identik. Uji penentunya foto sendiri 40 bersih 40 kotor
-seimbang tutup, protokolnya ada di folder uji-kontaminasi-eksternal.
+## Catatan dataset & lisensi
 
-## Cara jalan dashboard
-
-Butuh Python 3 dan PyTorch CPU + Pillow.
-
-```
-cd dashboard
-python app.py
-```
-
-Lalu buka http://127.0.0.1:8765
-
-Upload foto, dashboard menampilkan rekomendasi PET_BERSIH / CUCI_DULU /
-RESIDU / PERIKSA_MANUAL dari gabungan jenis dan kontaminasi, dengan slider
-ambang keyakinan default 0,70, tabel audit, dan ekspor CSV.
-
-Catatan jujur: model kontaminasi di dashboard adalah model nyata.
-Model jenis masih dropdown manual terlabel "STUB / INPUT MANUAL" karena
-bobot model jenis Orang 1 belum digabung ke dashboard ini. Jangan klaim
-dropdown itu sebagai prediksi model.
-
-## Keterbatasan
-
-- Satu sumber data training (MMoRWaD, kondisi terkontrol Thessaloniki),
-  belum terbukti di foto lapangan kantin Indonesia.
-- Lisensi record dataset MMoRWaD di Zenodo tidak tercantum. Jangan klaim
-  datasetnya CC BY; yang CC BY adalah artikel jurnalnya.
-- Deteksi hanya kontaminasi visual dari foto. Bau, isi botol tertutup,
-  dan kontaminasi kimia tidak terdeteksi.
-- Kelas kotor minoritas (671 lawan 1.912 di train) dan ada jebakan tutup
-  botol: bertutup 42,7% kotor lawan tanpa tutup 13,2% kotor di data,
-  akurasi bertutup selalu lebih rendah di semua evaluasi.
-- Uji eksternal empat kelas berasal dari tiga sumber berbeda dengan latar
-  khas tiap sumber; label PP dari penyusun dataset, bukan kode 5 terbaca.
-- KNR-PET-7 dari panduan referensi tim tidak terverifikasi keberadaannya;
-  jangan ditulis sebagai fakta di laporan.
-- Proposal masih punya penanda [PERLU DATA]: mitra industri, anggota
-  afiliasi UPN Veteran Jawa Timur, dan angka finansial belum ada.
+- **MMoRWaD:** Kalaitzis dkk. (2026), *Data* 11(9), 234, DOI `10.3390/data11090234`. Foto tidak diunggah ulang ke repo publik. Catatan verifikasi API Zenodo (24 Des 2026): `22100809` adalah v1 dan `22226868` adalah v2 dari *concept DOI* `10.5281/zenodo.18364274`. Pastikan tim menyamakan catatan lisensi sebelum klaim publik.
+- **KNR – PET –7:** terverifikasi 24 Des 2026 di Mendeley Data (Le Thanh, DOI `10.17632/5x9bzrk9ch.2`, `CC BY 4.0`, 5.000+ botol PET Vietnam, RAR ~3,27 GB). Kelasnya 7 kategori industri PET (`B1–B6`), bukan biner bersih lawan kotor sisa makanan, jadi belum diuji.
+- **WaDaBa:** 4.000 foto berlabel resin, deformasi, tingkat kotor 0–3, tutup; butuh formulir persetujuan & kata sandi (belum dipakai).
+- **SortWaste & CLICK:** tidak diunduh karena lisensi sumber resmi tidak jelas atau bertentangan.
+- **Uji eksternal terverifikasi CC BY 4.0:** RECLAIM PET (`10.5281/zenodo.11065269`), RECLAIM HDPE (`10.5281/zenodo.11065210`), ScanYourTrash (`10.5281/zenodo.18768641`), arsip TACO (`10.5281/zenodo.3587843`; anotasi MIT; cek lisensi per foto sebelum redistribusi).
